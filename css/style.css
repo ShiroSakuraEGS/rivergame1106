@@ -9,8 +9,8 @@
  * ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
  */
 
-/* Google Fonts 引入（Playful Creative 配對：Fredoka + Nunito） */
-@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800;900&display=swap');
+/* 字型由 index.html 的 link（display=swap）載入，不再在這份樣式表裡引入。
+   離線或字型被擋時，使用下方 --font-* 的系統字型。 */
 
 /* ==========================================
    一、設計系統 CSS 自訂屬性（Design Tokens）
@@ -96,9 +96,20 @@ html, body {
     color: var(--clr-text-main);
     user-select: none;
     -webkit-user-select: none;
+    touch-action: manipulation;
     /* 優化文字渲染 */
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+}
+
+button, a, input, label {
+    touch-action: manipulation;
+}
+
+:focus-visible {
+    outline: 3px solid #0F172A;
+    outline-offset: 2px;
+    box-shadow: 0 0 0 6px #FDE68A;
 }
 
 h1, h2, h3, h4, h5 {
@@ -152,27 +163,29 @@ h1, h2, h3, h4, h5 {
     background: #092c28;
 }
 
-/* 全屏主視覺插畫底圖 */
+/* 全屏主視覺：<picture> 只會下載一種格式 */
 .cover-bg-image {
     position: absolute;
     inset: 0;
-    /* 優先載入原畫 WebP 格式，並以 PNG 作為備用 fallback */
-    background-image: url('../瓦磘溝探索之旅 (1).webp'), url('../assets/images/cover.webp'), url('../瓦磘溝探索之旅 (1).png');
-    background-size: cover;
-    background-position: center bottom;
-    background-repeat: no-repeat;
-    /* 保留原畫清澈明亮的繪本色彩，不主動暗化 */
+    background: #0b3832;
+    overflow: hidden;
+}
+
+.cover-bg-image img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center bottom;
     filter: saturate(1.05) contrast(1.02);
-    transform: scale(1.01);
-    transition: transform 0.6s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
 /* 針對寬螢幕（桌面橫屏）優化原畫居中與小男孩視野 */
 @media (min-aspect-ratio: 16/10) {
-    .cover-bg-image {
-        background-size: contain;
-        background-position: center center;
-        background-color: #0b3832;
+    .cover-bg-image img {
+        object-fit: contain;
+        object-position: center center;
     }
 }
 
@@ -218,8 +231,8 @@ h1, h2, h3, h4, h5 {
 }
 
 .btn-cover-icon {
-    width: 38px;
-    height: 38px;
+    width: 44px;
+    height: 44px;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.9);
     backdrop-filter: blur(8px);
@@ -249,10 +262,12 @@ h1, h2, h3, h4, h5 {
     position: relative;
     z-index: 20;
     width: 100%;
+    max-width: 100%;
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    justify-content: flex-end;
     align-items: center;
-    margin-bottom: max(20px, env(safe-area-inset-bottom));
+    margin-bottom: max(12px, env(safe-area-inset-bottom));
 }
 
 /* 核心英雄主按鈕：開始探索（極簡純粹、現代水波微光） */
@@ -476,10 +491,11 @@ h1, h2, h3, h4, h5 {
 .btn-hud-tool {
     font-family: var(--font-body);
     font-weight: 700;
-    font-size: 0.8rem;
+    font-size: 14px;
     color: var(--clr-text-muted);
-    min-height: 34px;
-    padding: 5px 10px;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 12px;
     border-radius: 10px;
     border: 2px solid #CBD5E1;
     cursor: pointer;
@@ -544,7 +560,7 @@ h1, h2, h3, h4, h5 {
 .hud-badge {
     font-family: var(--font-heading);
     font-weight: 700;
-    font-size: 0.78rem;
+    font-size: 13px;
     color: #fff;
     background: linear-gradient(135deg, #0D9488, #059669);
     padding: 3px 10px;
@@ -567,7 +583,7 @@ h1, h2, h3, h4, h5 {
 
 .hud-mission {
     font-family: var(--font-body);
-    font-size: 0.78rem;
+    font-size: 14px;
     color: var(--clr-text-muted);
     white-space: nowrap;
     overflow: hidden;
@@ -590,7 +606,7 @@ h1, h2, h3, h4, h5 {
 
 .inventory-label {
     font-family: var(--font-heading);
-    font-size: 0.78rem;
+    font-size: 13px;
     font-weight: 700;
     color: var(--clr-primary);
     white-space: nowrap;
@@ -621,7 +637,9 @@ h1, h2, h3, h4, h5 {
     box-shadow: 2px 2px 0 #D97706, 0 0 10px rgba(217, 119, 6, 0.6);
 }
 
-.hud-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.hud-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.btn-hud-restart { margin-left: 14px; }
 
 /* ==========================================
    八、舞台背景
@@ -798,7 +816,7 @@ h1, h2, h3, h4, h5 {
     border-radius: 0 !important;
     border: none !important;
     box-shadow: none !important;
-    padding: max(16px, env(safe-area-inset-top)) clamp(14px, 3.8vw, 24px) max(20px, env(safe-area-inset-bottom)) !important;
+    padding: calc(var(--hud-block, 72px) + max(12px, env(safe-area-inset-top))) clamp(14px, 3.8vw, 24px) max(20px, env(safe-area-inset-bottom)) !important;
     display: flex !important;
     flex-direction: column !important;
     justify-content: flex-start !important;
@@ -878,13 +896,13 @@ h1, h2, h3, h4, h5 {
     font-family: var(--font-heading);
     font-weight: 700;
     color: var(--clr-primary-mid);
-    font-size: clamp(0.85rem, 2vw, 0.95rem);
+    font-size: clamp(14px, 2vw, 1.05rem);
 }
 
 .hunt-counter {
     font-family: var(--font-heading);
     font-weight: 800;
-    font-size: 0.78rem;
+    font-size: 13px;
     color: var(--clr-primary);
     background: linear-gradient(145deg, #CCFBF1, #A7F3D0);
     padding: 3px 10px;
@@ -911,8 +929,8 @@ h1, h2, h3, h4, h5 {
 
 .hunt-hotspot {
     position: absolute;
-    width: clamp(44px, 10vw, 54px);
-    height: clamp(44px, 10vw, 54px);
+    width: clamp(48px, 12vw, 56px);
+    height: clamp(48px, 12vw, 56px);
     cursor: pointer;
     display: flex;
     flex-direction: column;
@@ -933,7 +951,7 @@ h1, h2, h3, h4, h5 {
 
 .hotspot-label {
     font-family: var(--font-heading);
-    font-size: 0.65rem;
+    font-size: 13px;
     font-weight: 700;
     background: rgba(255,255,255,0.95);
     padding: 1px 5px;
@@ -960,7 +978,7 @@ h1, h2, h3, h4, h5 {
 
 .detail-icon { font-size: 1.7rem; flex-shrink: 0; }
 .detail-content strong { font-family: var(--font-heading); color: var(--clr-primary-mid); }
-.detail-content p { font-size: 0.82rem; color: var(--clr-text-muted); margin-top: 2px; }
+.detail-content p { font-size: 14px; color: var(--clr-text-muted); margin-top: 2px; }
 
 .all-cleared-msg {
     font-family: var(--font-heading);
@@ -1007,12 +1025,12 @@ h1, h2, h3, h4, h5 {
 .creature-card-name {
     font-family: var(--font-heading);
     font-weight: 700;
-    font-size: clamp(0.8rem, 2vw, 0.88rem);
+    font-size: clamp(14px, 2vw, 1rem);
     color: var(--clr-primary-mid);
 }
 
 .creature-card-role {
-    font-size: 0.68rem;
+    font-size: 13px;
     color: var(--clr-text-muted);
     margin-top: 1px;
 }
@@ -1067,7 +1085,7 @@ h1, h2, h3, h4, h5 {
 .popup-icon { font-size: 3rem; margin-bottom: 0.4rem; }
 .popup-role {
     font-family: var(--font-heading);
-    font-size: 0.82rem;
+    font-size: 14px;
     color: var(--clr-primary);
     background: var(--clr-primary-light);
     display: inline-block;
@@ -1158,7 +1176,7 @@ h1, h2, h3, h4, h5 {
     transform: translate(-50%, -50%);
     background: #059669;
     color: #ffffff;
-    font-size: 0.76rem;
+    font-size: 13px;
     font-weight: 800;
     padding: 3px 8px;
     border-radius: 12px;
@@ -1176,7 +1194,7 @@ h1, h2, h3, h4, h5 {
 
 .trash-tag {
     font-family: var(--font-heading);
-    font-size: clamp(0.72rem, 2.2vw, 0.84rem);
+    font-size: clamp(14px, 2.2vw, 1rem);
     font-weight: 700;
     color: #064E3B;
     background: transparent;
@@ -1205,7 +1223,7 @@ h1, h2, h3, h4, h5 {
     font-weight: 800;
     color: #065f46;
 }
-.info-danger { color: #B91C1C; font-size: 0.8rem; margin-top: 2px; }
+.info-danger { color: #B91C1C; font-size: 14px; margin-top: 2px; }
 
 /* ── 污染知識卡片 ── */
 .knowledge-cards-grid {
@@ -1241,7 +1259,7 @@ h1, h2, h3, h4, h5 {
 .card-badge {
     display: inline-block;
     font-family: var(--font-heading);
-    font-size: 0.7rem;
+    font-size: 13px;
     font-weight: 800;
     background: linear-gradient(145deg, #FEE2E2, #FECACA);
     color: #B91C1C;
@@ -1261,14 +1279,14 @@ h1, h2, h3, h4, h5 {
 
 .card-flip-hint {
     font-family: var(--font-heading);
-    font-size: 0.72rem;
+    font-size: 13px;
     font-weight: 700;
     color: var(--clr-primary);
 }
 
-.card-section { font-size: 0.78rem; margin-top: 5px; line-height: 1.35; }
+.card-section { font-size: 14px; margin-top: 5px; line-height: 1.45; }
 .card-section strong { color: #DC2626; font-family: var(--font-heading); }
-.card-back { font-size: 0.8rem; }
+.card-back { font-size: 14px; }
 
 /* ── 危機情境卡 ── */
 .crisis-card {
@@ -1298,7 +1316,7 @@ h1, h2, h3, h4, h5 {
 
 .quiz-seq-progress {
     font-family: var(--font-heading);
-    font-size: 0.78rem;
+    font-size: 13px;
     font-weight: 700;
     color: var(--clr-primary);
     background: linear-gradient(145deg, #CCFBF1, #A7F3D0);
@@ -1340,7 +1358,8 @@ h1, h2, h3, h4, h5 {
     font-family: var(--font-heading);
     font-size: 1rem;
     font-weight: 700;
-    padding: 7px 14px;
+    min-height: 44px;
+    padding: 10px 14px;
     border-radius: var(--clay-radius-sm);
     border: 3px solid #A7F3D0;
     outline: none;
@@ -1369,10 +1388,11 @@ h1, h2, h3, h4, h5 {
     align-items: center;
     gap: 8px;
     background: linear-gradient(145deg, #F0FDFA, #CCFBF1);
-    padding: 7px 12px;
+    padding: 8px 12px;
+    min-height: 44px;
     border-radius: 10px;
     cursor: pointer;
-    font-size: clamp(0.8rem, 2vw, 0.88rem);
+    font-size: clamp(14px, 2vw, 1rem);
     line-height: 1.35;
     border: 2px solid #A7F3D0;
     box-shadow: 2px 2px 0 #A7F3D0;
@@ -1382,6 +1402,13 @@ h1, h2, h3, h4, h5 {
 .promise-item:hover {
     background: linear-gradient(145deg, #CCFBF1, #99F6E4);
     box-shadow: 2px 3px 0 #6EE7B7;
+}
+
+.promise-chk {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    accent-color: #0D9488;
 }
 
 /* ==========================================
@@ -1459,7 +1486,7 @@ h1, h2, h3, h4, h5 {
 
 .speaker-title {
     font-family: var(--font-body);
-    font-size: 0.7rem;
+    font-size: 13px;
     font-weight: 700;
     background: linear-gradient(145deg, #E2E8F0, #F1F5F9);
     color: #475569;
@@ -1470,7 +1497,7 @@ h1, h2, h3, h4, h5 {
 
 .speaker-catchphrase {
     font-family: var(--font-body);
-    font-size: 0.74rem;
+    font-size: 13px;
     color: #64748B;
     font-style: italic;
     white-space: nowrap;
@@ -1481,11 +1508,13 @@ h1, h2, h3, h4, h5 {
 
 .dialogue-text {
     font-family: var(--font-body);
-    font-size: clamp(0.92rem, 2.2vw, 1.04rem);
+    font-size: clamp(14px, 2.2vw, 1.04rem);
     font-weight: 600;
     color: var(--clr-text-main);
     line-height: 1.55;
     word-break: break-word;
+    user-select: text;
+    -webkit-user-select: text;
 }
 
 /* 對話推進按鈕（像素風格 Claymorphism 混搭） */
@@ -1493,8 +1522,8 @@ h1, h2, h3, h4, h5 {
     background: linear-gradient(145deg, #CCFBF1, #A7F3D0);
     color: var(--clr-primary);
     border: 3px solid #6EE7B7;
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     border-radius: 12px;
     font-size: 1rem;
     font-weight: 900;
@@ -1552,12 +1581,12 @@ h1, h2, h3, h4, h5 {
 
 .modal-close-btn {
     position: absolute;
-    top: 14px;
-    right: 14px;
+    top: 10px;
+    right: 10px;
     background: linear-gradient(145deg, #FEE2E2, #FECACA);
     border: 2px solid #FCA5A5;
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
     border-radius: 10px;
     font-size: 1rem;
     color: #B91C1C;
@@ -1669,7 +1698,7 @@ h1, h2, h3, h4, h5 {
 .chap-badge {
     font-family: var(--font-heading);
     font-weight: 800;
-    font-size: 0.75rem;
+    font-size: 13px;
     background: linear-gradient(135deg, #0D9488, #059669);
     color: #fff;
     padding: 3px 10px;
@@ -1690,7 +1719,7 @@ h1, h2, h3, h4, h5 {
 }
 
 .chap-time {
-    font-size: 0.72rem;
+    font-size: 13px;
     color: var(--clr-text-muted);
 }
 
@@ -1734,11 +1763,11 @@ h1, h2, h3, h4, h5 {
 /* 直向手機 (≤ 640px) 精準極簡優化 */
 @media (max-width: 640px) {
     .hud-mission, .inventory-label, .speaker-catchphrase { display: none !important; }
-    .game-hud { padding: 5px 8px; }
-    .hud-badge { font-size: 0.72rem; padding: 2px 7px; }
-    .hud-title { font-size: 0.86rem; max-width: 130px; }
-    .btn-hud-tool { padding: 4px 6px; font-size: 0.75rem; min-height: 28px; border-radius: 8px; }
-    .fragment-slot { width: 26px; height: 26px; font-size: 0.8rem; }
+    .game-hud { padding: 6px 8px; }
+    .hud-badge { font-size: 13px; padding: 4px 8px; }
+    .hud-title { font-size: 14px; max-width: none; }
+    .btn-hud-tool { padding: 8px 10px; font-size: 14px; min-height: 44px; min-width: 44px; border-radius: 10px; }
+    .fragment-slot { width: 28px; height: 28px; font-size: 13px; }
 
     .dialogue-speaker-avatar { width: 48px; height: 48px; }
     .dialogue-box { padding: 8px 10px; gap: 8px; min-height: 72px; border-radius: 16px; }
@@ -1763,7 +1792,157 @@ h1, h2, h3, h4, h5 {
     .game-console { padding-bottom: 4px; gap: 4px; }
     .dialogue-box { min-height: 58px; padding: 6px 10px; }
     .dialogue-speaker-avatar { width: 40px; height: 40px; }
-    .dialogue-text { font-size: 0.86rem; line-height: 1.3; }
-    .btn-next-dialogue { width: 32px; height: 32px; font-size: 0.85rem; }
+    .dialogue-text { font-size: 14px; line-height: 1.35; }
+    .btn-next-dialogue { width: 44px; height: 44px; font-size: 1rem; }
     .hud-mission, .inventory-label, .speaker-catchphrase, .speaker-title { display: none !important; }
+}
+
+/* ==========================================
+   十三、第一階段：HUD、焦點、觸控與隱私
+   ========================================== */
+.game-screen { --hud-block: 64px; }
+
+@media (max-width: 820px) {
+    .game-screen { --hud-block: 118px; }
+
+    .game-hud {
+        flex-wrap: wrap;
+        align-items: center;
+        row-gap: 6px;
+        column-gap: 8px;
+    }
+
+    .hud-left {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .hud-title {
+        flex: 1 1 auto;
+        min-width: 0;
+        max-width: none;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .hud-center { flex: 1 1 auto; min-width: 0; }
+    .hud-right { margin-left: auto; }
+}
+
+.game-screen.minigame-open .dialogue-box {
+    display: none !important;
+}
+
+.creature-card,
+.knowledge-card,
+.trash-item {
+    min-height: 44px;
+    min-width: 44px;
+}
+
+.trash-item { background: #ffffff; }
+
+.modal-container { padding-top: 64px; }
+
+.cover-privacy {
+    margin-top: 10px;
+    width: min(28rem, calc(100% - 8px));
+    box-sizing: border-box;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #F0FDFA;
+    background: rgba(3, 20, 18, 0.78);
+    padding: 8px 12px;
+    border-radius: 12px;
+}
+
+.cover-privacy-mail,
+.privacy-mail {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    min-width: 44px;
+    max-width: calc(100% - 8px);
+    box-sizing: border-box;
+    margin-top: 6px;
+    padding: 8px 14px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #042F2E;
+    background: #F0FDFA;
+    text-decoration: underline;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.privacy-note {
+    font-size: 14px;
+    line-height: 1.5;
+    color: #134E4A;
+    margin: 10px auto 0;
+    max-width: 36rem;
+}
+
+.pledge-name-warning {
+    width: 100%;
+    color: #B91C1C;
+    font-size: 14px;
+    font-weight: 800;
+    margin-top: 6px;
+}
+
+.confirm-copy {
+    font-size: 16px;
+    line-height: 1.5;
+    color: #0F172A;
+    margin: 0.6rem 0 1rem;
+}
+
+.update-banner {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    background: #0F172A;
+    color: #F0FDFA;
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.update-banner p {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.update-banner button {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 16px;
+    font-size: 14px;
+    font-weight: 800;
+    border: 0;
+    border-radius: 12px;
+    background: #FDE68A;
+    color: #0F172A;
+    cursor: pointer;
+    font-family: var(--font-body);
+}
+
+.guide-modal-content a {
+    color: #0F766E;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 4px;
 }

@@ -107,6 +107,25 @@ river game/
 
 ---
 
+## 🔍 搜尋引擎檔案（sitemap／robots）
+
+倉庫根目錄有 `sitemap.xml` 與 `robots.txt`，網址寫的是目前的 GitHub Pages：
+
+- https://shirosakuraegs.github.io/rivergame1106/
+- https://shirosakuraegs.github.io/rivergame1106/sitemap.xml
+
+這是專案站，路徑在 `github.io` 的子目錄。搜尋引擎只會讀網域根目錄的 `https://shirosakuraegs.github.io/robots.txt`，不會讀 `/rivergame1106/robots.txt`。所以這兩個檔案在倉庫裡，**並不能**當成已經符合「爬蟲會遵守 robots.txt」。根目錄屬於使用者站，這個專案沒有改它，也沒有改 Pages 設定。
+
+## 🎧 音樂與離線
+
+封面不會自動下載背景音樂，第一次點擊或按下「開始探索」才載入。Service Worker 不快取 MP3；離線時仍有合成音效，沒有背景音樂。
+
+## 🔒 兒童隱私
+
+證書姓名只在玩家自己的瀏覽器裡用 Canvas 畫出來，不會上傳。頁面上的聯絡方式是志同道河團隊：rivertogether0628@gmail.com。
+
+---
+
 *河流會記得。每一個生活在這裡的人，都能成為守護河川的力量。*  
 *《瓦磘溝探索之旅》始於一條河的童心，流向全台灣的關懷。*
 

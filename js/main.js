@@ -10,34 +10,56 @@ document.addEventListener("DOMContentLoaded", () => {
     game = new GameEngine(STORY_DATA);
     game.init();
 
-    // 註冊 PWA Service Worker (支援離線快取與安裝)
-    if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost")) {
+    // 註冊 PWA Service Worker。已安裝舊版的使用者會看到「有新版本，重新整理」。
+    const swHost = window.location.hostname;
+    if ("serviceWorker" in navigator && (window.location.protocol === "https:" || swHost === "localhost" || swHost === "127.0.0.1")) {
+        const updateBanner = document.getElementById("update-banner");
+        const showUpdateBanner = () => {
+            if (updateBanner) updateBanner.classList.remove("hidden");
+        };
+        const hadController = !!navigator.serviceWorker.controller;
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+            if (hadController) showUpdateBanner();
+        });
         window.addEventListener("load", () => {
             navigator.serviceWorker.register("./sw.js")
-                .then(reg => console.log("瓦磘溝探索之旅 Service Worker 註冊成功", reg.scope))
+                .then(reg => {
+                    console.log("瓦磘溝探索之旅 Service Worker 註冊成功", reg.scope);
+                    if (reg.waiting && navigator.serviceWorker.controller) showUpdateBanner();
+                    reg.addEventListener("updatefound", () => {
+                        const worker = reg.installing;
+                        if (!worker) return;
+                        worker.addEventListener("statechange", () => {
+                            if (worker.state === "installed" && navigator.serviceWorker.controller) {
+                                showUpdateBanner();
+                            }
+                        });
+                    });
+                })
                 .catch(err => console.warn("Service Worker 註冊失敗：", err));
         });
+        const btnReload = document.getElementById("btn-update-reload");
+        if (btnReload) {
+            btnReload.addEventListener("click", () => window.location.reload());
+        }
     }
 
-    // 行動裝置與瀏覽器音訊解鎖：使用者於頁面任意處首次觸碰/點擊時喚醒 AudioContext 並啟動首頁背景音樂
+    // 封面不預先抓音樂。第一次點擊或按下開始探索後才載入 MP3。
     const unlockAudio = () => {
         if (typeof audioMgr !== "undefined" && audioMgr) {
             audioMgr.initContext();
-            // 若尚未播放背景音樂且未靜音，啟動首頁音樂
-            if (!audioMgr.isMuted && (!audioMgr.currentAudio || audioMgr.currentAudio.paused)) {
+            const onCover = game && game.dom && game.dom.startScreen && !game.dom.startScreen.classList.contains("hidden");
+            if (onCover && !audioMgr.isMuted && (!audioMgr.currentAudio || audioMgr.currentAudio.paused)) {
                 audioMgr.playBGM("cover");
             }
         }
         window.removeEventListener("touchstart", unlockAudio);
         window.removeEventListener("pointerdown", unlockAudio);
+        window.removeEventListener("keydown", unlockAudio);
     };
     window.addEventListener("touchstart", unlockAudio, { passive: true });
     window.addEventListener("pointerdown", unlockAudio, { passive: true });
-
-    // 嘗試在載入時播放封面音樂（若瀏覽器允許）
-    if (typeof audioMgr !== "undefined" && audioMgr && !audioMgr.isMuted) {
-        audioMgr.playBGM("cover");
-    }
+    window.addEventListener("keydown", unlockAudio);
 
     // 初始化按鈕音訊狀態
     if (game && typeof game.updateMuteButton === "function") {
@@ -96,13 +118,18 @@ document.addEventListener("DOMContentLoaded", () => {
                         <h3>📱 多載具與行動裝置支援 (RWD)</h3>
                         <ul>
                             <li><strong>手機與平板自適應：</strong>無論是直向、橫向或全螢幕觸控，介面均會彈性調整最佳字級與觸控熱區。</li>
-                            <li><strong>離線支援：</strong>支援 PWA 離線快取，戶外河岸走讀時無網路亦可順暢遊玩。</li>
+                            <li><strong>離線支援：</strong>畫面、劇情與合成音效可離線使用。背景音樂需要網路，離線時不會播放。</li>
                             <li><strong>免除挫敗：</strong>答錯提供親切引導與線索提示，不扣分、不中斷探索。</li>
                         </ul>
                     </div>
 
+                    <div class="guide-section">
+                        <h3>🔒 兒童隱私</h3>
+                        <p>證書上的姓名只畫在這台裝置裡，不會上傳。志同道河團隊｜<a href="mailto:rivertogether0628@gmail.com">rivertogether0628@gmail.com</a></p>
+                    </div>
+
                     <div class="cert-actions">
-                        <button id="btn-close-guide" class="btn-primary">返回遊戲</button>
+                        <button id="btn-close-guide" class="btn-primary" type="button">返回遊戲</button>
                     </div>
                 </div>
             `, () => {

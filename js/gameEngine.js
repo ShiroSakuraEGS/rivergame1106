@@ -35,6 +35,79 @@ class GameEngine {
         this.bindEvents();
         this.loadProgress();
         this.renderHUD();
+        this.syncHudOffset();
+        window.addEventListener("resize", () => this.syncHudOffset());
+    }
+
+    syncHudOffset() {
+        const hud = document.querySelector(".game-hud");
+        if (hud && this.dom.gameScreen) {
+            const height = Math.ceil(hud.getBoundingClientRect().height);
+            this.dom.gameScreen.style.setProperty("--hud-block", `${height}px`);
+        }
+    }
+
+    setMinigameOpen(open) {
+        if (!this.dom.gameScreen) return;
+        this.dom.gameScreen.classList.toggle("minigame-open", !!open);
+        if (open) this.syncHudOffset();
+    }
+
+    announce(message) {
+        const live = document.getElementById("dialogue-live");
+        if (!live || message == null) return;
+        const text = String(message).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        live.textContent = "";
+        window.setTimeout(() => {
+            live.textContent = text;
+        }, 30);
+    }
+
+    makeKeyboardButton(el, onActivate) {
+        if (!el) return;
+        el.setAttribute("role", "button");
+        el.tabIndex = 0;
+        const run = (event) => onActivate(event);
+        el.addEventListener("click", run);
+        el.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                event.stopPropagation();
+                run(event);
+            }
+        });
+    }
+
+    isFocusable(el) {
+        if (!el || el.disabled) return false;
+        if (el.getAttribute("aria-disabled") === "true") return false;
+        return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    }
+
+    getModalFocusables() {
+        const dialog = this.dom.modalOverlay && this.dom.modalOverlay.querySelector(".modal-container");
+        if (!dialog) return [];
+        return [...dialog.querySelectorAll("button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])")]
+            .filter((el) => this.isFocusable(el));
+    }
+
+    trapModalFocus(event) {
+        const items = this.getModalFocusables();
+        if (!items.length) {
+            event.preventDefault();
+            return;
+        }
+        const first = items[0];
+        const last = items[items.length - 1];
+        const active = document.activeElement;
+        const inside = this.dom.modalOverlay.contains(active);
+        if (event.shiftKey && (active === first || !inside)) {
+            event.preventDefault();
+            last.focus();
+        } else if (!event.shiftKey && (active === last || !inside)) {
+            event.preventDefault();
+            first.focus();
+        }
     }
 
     // 快取主要 DOM 元素
@@ -104,12 +177,32 @@ class GameEngine {
             });
         }
 
-        // 重新開始
+        // 重新開始（自訂對話框，避免原生 confirm 在全螢幕時不一致）
         if (this.dom.btnRestart) {
             this.dom.btnRestart.addEventListener("click", () => {
-                if (confirm("確定要重新開始瓦磘溝探索之旅嗎？這將會重設當前進度。")) {
-                    this.resetGame();
-                }
+                this.showModal(`
+                    <div class="confirm-dialog">
+                        <h3>重新開始？</h3>
+                        <p class="confirm-copy">確定要重新開始瓦磘溝探索之旅嗎？這將會重設當前進度。</p>
+                        <div class="cert-actions">
+                            <button type="button" id="btn-confirm-restart" class="btn-primary">確定重設</button>
+                            <button type="button" id="btn-cancel-restart" class="btn-secondary">取消</button>
+                        </div>
+                    </div>
+                `, () => {
+                    const yes = document.getElementById("btn-confirm-restart");
+                    const no = document.getElementById("btn-cancel-restart");
+                    if (yes) {
+                        yes.addEventListener("click", () => {
+                            this.closeModal();
+                            this.resetGame();
+                        });
+                    }
+                    if (no) {
+                        no.addEventListener("click", () => this.closeModal());
+                        no.focus();
+                    }
+                });
             });
         }
 
@@ -120,11 +213,26 @@ class GameEngine {
             });
         }
 
-        // 鍵盤空白鍵推進對話
+        // 鍵盤：空白鍵推進對話；彈窗內 Tab 圈住、Esc 關閉
         window.addEventListener("keydown", (e) => {
+            const modalOpen = this.dom.modalOverlay && this.dom.modalOverlay.classList.contains("active");
+            if (modalOpen && e.key === "Escape") {
+                e.preventDefault();
+                this.closeModal();
+                return;
+            }
+            if (modalOpen && e.key === "Tab") {
+                this.trapModalFocus(e);
+                return;
+            }
             if (e.code === "Space" && this.dom.gameScreen && !this.dom.gameScreen.classList.contains("hidden")) {
-                // 如果沒有彈出視窗且不在輸入框內
-                if (!this.dom.modalOverlay.classList.contains("active") && document.activeElement.tagName !== "INPUT") {
+                const active = document.activeElement;
+                const tag = active ? active.tagName : "";
+                const role = active ? active.getAttribute("role") : "";
+                if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "BUTTON" || tag === "A" || role === "button") {
+                    return;
+                }
+                if (!modalOpen) {
                     e.preventDefault();
                     if (this.isTyping) {
                         this.finishTypewriterImmediately();
@@ -269,6 +377,7 @@ class GameEngine {
         if (this.dom.interactionArea) {
             this.dom.interactionArea.innerHTML = "";
             this.dom.interactionArea.classList.add("hidden");
+            this.setMinigameOpen(false);
         }
 
         // 渲染立繪角色
@@ -363,6 +472,7 @@ class GameEngine {
             if (scene.interaction && this.dom.interactionArea) {
                 this.dom.interactionArea.classList.remove("hidden");
                 this.dom.interactionArea.classList.add("fade-in");
+                this.setMinigameOpen(true);
             }
         });
     }
@@ -408,11 +518,16 @@ class GameEngine {
         if (this.dom.btnNextDialogue) {
             this.dom.btnNextDialogue.style.opacity = "1";
         }
+        const speakerLabel = this.dom.speakerName ? this.dom.speakerName.textContent : "";
+        if (this.currentFullText) {
+            this.announce(`${speakerLabel}。${this.currentFullText}`);
+        }
 
         const scene = this.getCurrentScene();
         if (scene && scene.interaction && this.dom.interactionArea) {
             this.dom.interactionArea.classList.remove("hidden");
             this.dom.interactionArea.classList.add("fade-in");
+            this.setMinigameOpen(true);
         }
     }
 
@@ -625,6 +740,7 @@ class GameEngine {
                     btn.classList.add("correct");
                     feedbackEl.className = "quiz-feedback correct-feedback fade-in";
                     feedbackEl.innerHTML = `🎉 ${interaction.correctFeedback}`;
+                    this.announce(feedbackEl.textContent);
                     btnGroup.querySelectorAll("button").forEach(b => b.disabled = true);
                     setTimeout(() => {
                         this.handleNextDialogue();
@@ -634,6 +750,7 @@ class GameEngine {
                     btn.classList.add("hint");
                     feedbackEl.className = "quiz-feedback hint-feedback fade-in";
                     feedbackEl.innerHTML = `💭 ${interaction.hintFeedback}`;
+                    this.announce(feedbackEl.textContent);
                 }
             });
             btnGroup.appendChild(btn);
@@ -654,7 +771,7 @@ class GameEngine {
             </div>
             <div class="historical-canvas">
                 ${interaction.items.map(item => `
-                    <div class="hunt-hotspot" data-id="${item.id}" style="left: ${item.x}%; top: ${item.y}%;">
+                    <div class="hunt-hotspot" data-id="${item.id}" aria-label="${item.name}" style="left: ${item.x}%; top: ${item.y}%;">
                         <div class="hotspot-pulse"></div>
                         <div class="hotspot-icon">${item.icon}</div>
                         <div class="hotspot-label">${item.name}</div>
@@ -669,7 +786,7 @@ class GameEngine {
         const hotspots = container.querySelectorAll(".hunt-hotspot");
 
         hotspots.forEach(spot => {
-            spot.addEventListener("click", () => {
+            this.makeKeyboardButton(spot, () => {
                 const itemId = spot.getAttribute("data-id");
                 const item = interaction.items.find(i => i.id === itemId);
                 if (!item) return;
@@ -677,6 +794,8 @@ class GameEngine {
                 audioMgr.playWaterDrop();
                 this.huntProgress.historyObjects.add(itemId);
                 spot.classList.add("discovered");
+                spot.tabIndex = -1;
+                spot.setAttribute("aria-disabled", "true");
 
                 counterEl.textContent = `已探索：${this.huntProgress.historyObjects.size} / ${interaction.items.length}`;
 
@@ -740,6 +859,7 @@ class GameEngine {
                         btn.classList.add("correct");
                         feedbackEl.className = "quiz-feedback correct-feedback fade-in";
                         feedbackEl.innerHTML = `🎉 ${quiz.feedbackCorrect}`;
+                        this.announce(feedbackEl.textContent);
                         optContainer.querySelectorAll("button").forEach(b => b.disabled = true);
 
                         setTimeout(() => {
@@ -756,6 +876,7 @@ class GameEngine {
                         btn.classList.add("hint");
                         feedbackEl.className = "quiz-feedback hint-feedback fade-in";
                         feedbackEl.innerHTML = `💭 ${quiz.feedbackHint}`;
+                        this.announce(feedbackEl.textContent);
                     }
                 });
                 optContainer.appendChild(btn);
@@ -777,7 +898,7 @@ class GameEngine {
             </div>
             <div class="creature-grid">
                 ${interaction.creatures.map(c => `
-                    <div class="creature-card" data-id="${c.id}">
+                    <div class="creature-card" data-id="${c.id}" aria-label="${c.name}，${c.role}">
                         <div class="creature-card-icon">${c.icon}</div>
                         <div class="creature-card-name">${c.name}</div>
                         <div class="creature-card-role">${c.role}</div>
@@ -793,7 +914,7 @@ class GameEngine {
         const modalArea = container.querySelector("#creature-interaction-modal");
 
         cards.forEach(card => {
-            card.addEventListener("click", () => {
+            this.makeKeyboardButton(card, () => {
                 const cId = card.getAttribute("data-id");
                 const creature = interaction.creatures.find(c => c.id === cId);
                 if (!creature) return;
@@ -817,6 +938,9 @@ class GameEngine {
                     </div>
                 `;
 
+                const firstCreatureOption = modalArea.querySelector(".opt-creature");
+                if (firstCreatureOption) firstCreatureOption.focus();
+
                 modalArea.querySelectorAll(".opt-creature").forEach(btn => {
                     btn.addEventListener("click", () => {
                         const isCorrect = btn.getAttribute("data-correct") === "true";
@@ -827,6 +951,7 @@ class GameEngine {
                             btn.classList.add("correct");
                             feedback.className = "creature-feedback correct-feedback fade-in";
                             feedback.innerHTML = `💚 ${creature.feedback}`;
+                            this.announce(feedback.textContent);
 
                             this.huntProgress.creatures.add(cId);
                             card.classList.add("collected");
@@ -847,6 +972,7 @@ class GameEngine {
                             btn.classList.add("hint");
                             feedback.className = "creature-feedback hint-feedback fade-in";
                             feedback.innerHTML = "💭 記得野生動植物需要我們靜靜尊重與愛護喔，再選一次看看！";
+                            this.announce(feedback.textContent);
                         }
                     });
                 });
@@ -867,7 +993,7 @@ class GameEngine {
             </div>
             <div class="trash-scene-area">
                 ${interaction.trashes.map((t, idx) => `
-                    <div class="trash-item trash-pos-${idx + 1}" data-id="${t.id}">
+                    <div class="trash-item trash-pos-${idx + 1}" data-id="${t.id}" aria-label="清理${t.name}">
                         <div class="trash-icon-wrap">${t.icon}</div>
                         <span class="trash-tag">${t.name}</span>
                     </div>
@@ -881,13 +1007,15 @@ class GameEngine {
         const trashItems = container.querySelectorAll(".trash-item");
 
         trashItems.forEach(item => {
-            item.addEventListener("click", () => {
+            this.makeKeyboardButton(item, () => {
                 const tId = item.getAttribute("data-id");
                 const trash = interaction.trashes.find(t => t.id === tId);
                 if (!trash || item.classList.contains("cleaned")) return;
 
                 audioMgr.playWaterDrop();
                 item.classList.add("cleaned");
+                item.tabIndex = -1;
+                item.setAttribute("aria-disabled", "true");
                 this.huntProgress.trashes.add(tId);
 
                 counterEl.textContent = `已清理：${this.huntProgress.trashes.size} / ${interaction.trashes.length}`;
@@ -932,7 +1060,7 @@ class GameEngine {
             </div>
             <div class="knowledge-cards-grid">
                 ${interaction.cards.map(c => `
-                    <div class="knowledge-card" data-id="${c.id}">
+                    <div class="knowledge-card" data-id="${c.id}" aria-label="${c.title}">
                         <div class="card-front">
                             <div class="card-icon">${c.icon}</div>
                             <div class="card-badge">${c.badge}</div>
@@ -958,7 +1086,7 @@ class GameEngine {
         const cards = container.querySelectorAll(".knowledge-card");
 
         cards.forEach(card => {
-            card.addEventListener("click", () => {
+            this.makeKeyboardButton(card, () => {
                 const cId = card.getAttribute("data-id");
                 audioMgr.playWaterDrop();
 
@@ -976,6 +1104,7 @@ class GameEngine {
                 }
 
                 counterEl.textContent = `已揭露真相：${this.huntProgress.knowledgeCards.size} / ${interaction.cards.length}`;
+                this.announce(card.textContent);
 
                 if (this.huntProgress.knowledgeCards.size === interaction.cards.length) {
                     audioMgr.playCorrect();
@@ -1036,6 +1165,7 @@ class GameEngine {
                         btn.classList.add("correct");
                         feedbackEl.className = "quiz-feedback correct-feedback fade-in";
                         feedbackEl.innerHTML = `🌟 ${sc.explainCorrect}`;
+                        this.announce(feedbackEl.textContent);
                         btnContainer.querySelectorAll("button").forEach(b => b.disabled = true);
 
                         setTimeout(() => {
@@ -1052,6 +1182,7 @@ class GameEngine {
                         btn.classList.add("hint");
                         feedbackEl.className = "quiz-feedback hint-feedback fade-in";
                         feedbackEl.innerHTML = `💡 ${sc.explainHint}`;
+                        this.announce(feedbackEl.textContent);
                     }
                 });
                 btnContainer.appendChild(btn);
@@ -1076,6 +1207,7 @@ class GameEngine {
                 <div class="pledge-input-group">
                     <label for="guardian-name">守護者姓名：</label>
                     <input type="text" id="guardian-name" class="input-name" value="${this.playerName}" maxlength="12" placeholder="請輸入姓名" />
+                    <p class="privacy-note">姓名只留在這台裝置上，畫進證書後不會上傳。志同道河團隊｜<a class="privacy-mail" href="mailto:rivertogether0628@gmail.com">rivertogether0628@gmail.com</a></p>
                 </div>
                 <div class="pledge-promises">
                     ${interaction.defaultPromises.map((p, idx) => `
@@ -1095,7 +1227,16 @@ class GameEngine {
         btnSubmit.addEventListener("click", () => {
             const enteredName = nameInput.value.trim();
             if (!enteredName) {
-                alert("請填寫守護者姓名喔！");
+                let warn = container.querySelector("#pledge-name-warning");
+                if (!warn) {
+                    warn = document.createElement("p");
+                    warn.id = "pledge-name-warning";
+                    warn.className = "pledge-name-warning";
+                    warn.setAttribute("role", "alert");
+                    nameInput.insertAdjacentElement("afterend", warn);
+                }
+                warn.textContent = "請填寫守護者姓名喔！";
+                this.announce("請填寫守護者姓名喔！");
                 nameInput.focus();
                 return;
             }
@@ -1357,9 +1498,28 @@ class GameEngine {
     // 通用彈跳視窗展示
     showModal(contentHtml, onMounted) {
         if (!this.dom.modalOverlay || !this.dom.modalContent) return;
+        this._modalReturnFocus = document.activeElement;
         this.dom.modalContent.innerHTML = contentHtml;
         this.dom.modalOverlay.classList.remove("hidden");
         this.dom.modalOverlay.classList.add("active");
+        this.dom.modalOverlay.setAttribute("aria-hidden", "false");
+
+        const dialog = this.dom.modalOverlay.querySelector(".modal-container");
+        if (dialog) {
+            const heading = this.dom.modalContent.querySelector("h1, h2, h3, h4");
+            if (heading) {
+                if (!heading.id) heading.id = "modal-dialog-title";
+                dialog.setAttribute("aria-labelledby", heading.id);
+                dialog.removeAttribute("aria-label");
+            } else {
+                dialog.removeAttribute("aria-labelledby");
+                dialog.setAttribute("aria-label", "視窗");
+            }
+        }
+
+        const focusables = this.getModalFocusables();
+        if (focusables[0]) focusables[0].focus();
+
         if (onMounted) onMounted();
     }
 
@@ -1368,6 +1528,12 @@ class GameEngine {
         if (!this.dom.modalOverlay) return;
         this.dom.modalOverlay.classList.remove("active");
         this.dom.modalOverlay.classList.add("hidden");
+        this.dom.modalOverlay.setAttribute("aria-hidden", "true");
+        const back = this._modalReturnFocus;
+        this._modalReturnFocus = null;
+        if (back && typeof back.focus === "function" && document.contains(back) && this.isFocusable(back)) {
+            back.focus();
+        }
     }
 
     // 晃動元素（答錯提示）
