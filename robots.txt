@@ -1,0 +1,12 @@
+# 《瓦磘溝探索之旅》
+# 這個檔案會出現在 GitHub Pages 專案站子路徑：
+# https://shirosakuraegs.github.io/rivergame1106/robots.txt
+# 搜尋引擎只讀網域根目錄的 robots.txt：
+# https://shirosakuraegs.github.io/robots.txt
+# 那個根目錄屬於使用者站倉庫，不是這個專案能控制的。
+# 因此爬蟲不會採用下面的規則。維持現有 Pages 網址（決定點 D3）。
+
+User-agent: *
+Allow: /
+
+Sitemap: https://shirosakuraegs.github.io/rivergame1106/sitemap.xml

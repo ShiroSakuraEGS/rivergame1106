@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>《瓦磘溝探索之旅》消失的河川記憶｜兒童互動式河川教育遊戲</title>
     <meta name="description" content="一場關於河流、居民、動物與守護的冒險。專為國小三至六年級設計的瓦磘溝沉浸式河川教育互動遊戲。">
 
@@ -19,15 +19,14 @@
     <meta property="og:description" content="國小學童在地河川互動式教育遊戲：歷史水路探索、動植物生態觀察、解開醜泥怪的污染真相，找回三枚河川記憶碎片！">
     <meta property="og:image" content="assets/images/cover.png">
 
-    <!-- Google Fonts 預連接（Fredoka + Nunito — Playful Creative 配對，UI/UX Pro Max 推薦） -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800;900&display=swap">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800;900&display=swap">
-
-    <!-- 引入樣式表 -->
+    <!-- 引入樣式表（不再用 CSS @import 載字型，避免整份樣式被字型請求擋住） -->
     <link rel="stylesheet" href="css/animations.css">
     <link rel="stylesheet" href="css/style.css">
+
+    <!-- Google Fonts：display=swap。離線時沿用樣式表裡的系統字型。 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;500;600;700;800;900&display=swap">
     <link rel="icon"
         href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💧</text></svg>">
 </head>
@@ -36,11 +35,16 @@
     <div id="game-app">
         <!-- ==========================================
              一、開始封面螢幕（Start Screen）
-             底圖直接展示《瓦磘溝探索之旅 (1).png》，畫面上僅保留關鍵按鈕
+             底圖只載入一張封面圖，畫面上僅保留關鍵按鈕
              ========================================== -->
         <section id="start-screen" class="start-screen" aria-label="遊戲首頁封面">
-            <!-- 全屏插畫底圖 -->
-            <div class="cover-bg-image" role="img" aria-label="瓦磘溝探索之旅主視覺插畫"></div>
+            <!-- 全屏插畫：支援 WebP 的瀏覽器只抓 WebP，其餘才抓 PNG -->
+            <div class="cover-bg-image">
+                <picture>
+                    <source srcset="assets/images/cover.webp" type="image/webp">
+                    <img src="assets/images/cover.png" alt="瓦磘溝探索之旅主視覺插畫" width="1122" height="1402" decoding="async" fetchpriority="high">
+                </picture>
+            </div>
             <!-- 柔和環境漸層遮罩（僅增強底部按鈕對比，不遮蔽原畫） -->
             <div class="cover-overlay"></div>
 
@@ -57,11 +61,13 @@
             </header>
 
             <!-- 底部核心操作：極致簡約純粹「開始探索」按鈕，不遮蔽原畫主體 -->
-            <div class="cover-bottom-bar fade-in" aria-label="開始探索">
+            <div class="cover-bottom-bar fade-in">
                 <button id="btn-start-game" class="btn-primary btn-start-hero-pure" aria-label="開始探索旅程">
                     <span class="btn-icon">🌊</span>
                     <span class="btn-text">開始探索</span>
                 </button>
+                <p class="cover-privacy">姓名只畫在這台裝置的證書上，不會上傳。志同道河團隊</p>
+                <a class="cover-privacy-mail" href="mailto:rivertogether0628@gmail.com">rivertogether0628@gmail.com</a>
             </div>
         </section>
 
@@ -89,9 +95,9 @@
                 </div>
 
                 <div class="hud-right">
-                    <button id="btn-chapters" class="btn-hud-tool" title="章節導覽">🗺️ 章節</button>
-                    <button id="btn-mute" class="btn-hud-tool" title="切換音樂">🎵 音樂</button>
-                    <button id="btn-restart" class="btn-hud-tool" title="重新開始">🔄 重設</button>
+                    <button id="btn-chapters" class="btn-hud-tool" type="button" aria-label="章節導覽">🗺️ 章節</button>
+                    <button id="btn-mute" class="btn-hud-tool" type="button" aria-label="切換音樂">🎵 音樂</button>
+                    <button id="btn-restart" class="btn-hud-tool btn-hud-restart" type="button" aria-label="重新開始">🔄 重設</button>
                 </div>
             </header>
 
@@ -124,7 +130,7 @@
                         </div>
                     </div>
                     <div class="dialogue-advance-hint">
-                        <button id="btn-next-dialogue" class="btn-next-dialogue" title="繼續下一句">▼</button>
+                        <button id="btn-next-dialogue" class="btn-next-dialogue" type="button" aria-label="繼續下一句">▼</button>
                     </div>
                 </div>
             </footer>
@@ -133,15 +139,22 @@
         <!-- ==========================================
              三、全域彈跳視窗（Modal Overlay）
              ========================================== -->
-        <div id="modal-overlay" class="modal-overlay hidden">
-            <div class="modal-container">
-                <button id="modal-close-btn" class="modal-close-btn" title="關閉視窗">✕</button>
+        <div id="dialogue-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+        <div id="modal-overlay" class="modal-overlay hidden" aria-hidden="true">
+            <div class="modal-container" role="dialog" aria-modal="true" aria-label="視窗">
+                <button id="modal-close-btn" class="modal-close-btn" type="button" aria-label="關閉視窗">✕</button>
                 <div id="modal-content" class="modal-content">
                     <!-- 彈窗內容動態注入 -->
                 </div>
             </div>
         </div>
     </div>
+
+        <div id="update-banner" class="update-banner hidden" role="status">
+            <p>有新版本，重新整理</p>
+            <button id="btn-update-reload" type="button">重新整理</button>
+        </div>
 
     <!-- 載入腳本 -->
     <script src="js/storyData.js"></script>
